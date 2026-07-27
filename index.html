@@ -6,28 +6,28 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="我的工作台">
-<meta name="theme-color" content="#b794f4">
-<title>我的工作台 ✿</title>
+<meta name="apple-mobile-web-app-title" content="范文蔚的工作台">
+<meta name="theme-color" content="#9e82bd">
+<title>范文蔚的工作台</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
-  --purple-50:#faf5ff;
-  --purple-100:#f3e8ff;
-  --purple-200:#e9d5ff;
-  --purple-300:#d8b4fe;
-  --purple-400:#b794f4;
-  --purple-500:#a78bfa;
-  --purple-600:#8b5cf6;
-  --purple-700:#7c3aed;
-  --bg:#faf5ff;
+  --purple-50:#f7f3fa;
+  --purple-100:#f0e9f5;
+  --purple-200:#e3d7ec;
+  --purple-300:#cfbde0;
+  --purple-400:#b8a1cf;
+  --purple-500:#9e82bd;
+  --purple-600:#8469a6;
+  --purple-700:#6d528f;
+  --bg:#f7f3fa;
   --card:#ffffff;
-  --text:#4a3a5c;
-  --muted:#9b8aae;
-  --line:#f0e6ff;
-  --done:#c4b5fd;
-  --shadow:0 6px 20px rgba(139,92,246,.10);
+  --text:#4d405e;
+  --muted:#a697b8;
+  --line:#ede3f3;
+  --done:#cfbfdd;
+  --shadow:0 4px 16px rgba(110,82,143,.08);
   --radius:18px;
   --radius-s:12px;
 }
@@ -280,7 +280,7 @@ body{
 <div class="wrap">
 
   <div class="top">
-    <h1>✿ 我的工作台</h1>
+    <h1>范文蔚的工作台</h1>
     <div class="date" id="today"></div>
   </div>
 
@@ -324,22 +324,23 @@ body{
       </div>
       <div id="fit-active" style="display:none">
         <div class="money-row" style="margin-top:10px">
-          <input id="fit-act" placeholder="动作（如：哑铃卧推）" maxlength="20">
-          <input id="fit-sets" type="number" placeholder="组数" inputmode="numeric" style="flex:0 0 64px">
-          <input id="fit-reps" type="number" placeholder="次数" inputmode="numeric" style="flex:0 0 64px">
-        </div>
-        <div class="money-row">
-          <input id="fit-min" type="number" placeholder="此动作耗时(分)" inputmode="numeric" style="flex:1">
-          <input id="fit-cal" type="number" placeholder="此动作消耗(千卡)" inputmode="numeric" style="flex:1">
-          <button class="btn" onclick="addFitAct()">＋</button>
+          <input id="fit-act" placeholder="器械/动作（如：哑铃卧推）" maxlength="16" style="flex:2">
+          <input id="fit-sets" type="number" placeholder="组数" inputmode="numeric" style="flex:0 0 58px">
+          <input id="fit-reps" type="number" placeholder="次数" inputmode="numeric" style="flex:0 0 58px">
+          <input id="fit-wt" type="number" placeholder="重量" inputmode="numeric" style="flex:0 0 64px">
+          <button class="btn sm" onclick="addFitAct()">＋</button>
         </div>
         <div id="fit-act-list" style="margin-bottom:8px"></div>
+        <div class="money-row">
+          <input id="fit-min" type="number" placeholder="总训练时长(分)" inputmode="numeric">
+          <input id="fit-cal" type="number" placeholder="总消耗(千卡)" inputmode="numeric">
+        </div>
         <div class="addrow">
-          <button class="btn ghost" onclick="saveFit()" style="flex:1">✅ 保存训练</button>
+          <button class="btn ghost" onclick="saveFit()" style="flex:1">保存训练</button>
           <button class="btn ghost" onclick="cancelFit()" style="flex:1;background:#ffeaea;color:#d9534f">取消</button>
         </div>
       </div>
-      <div class="tip">先「新建」一次训练，然后往里添加具体动作，最后保存。</div>
+      <div class="tip">先「新建」训练，添加每组器械/动作的组数、次数、重量，最后填写总时长和总消耗。</div>
     </div>
     <div class="card">
       <h2><span class="ic">🏋️</span> 今日训练记录 <span class="cnt" id="fit-cnt"></span></h2>
@@ -431,7 +432,7 @@ body{
       </div>
     </div>
 
-    <div class="foot">每日内容自动按日期更新 · 点击卡片即可跳转原文 ✿</div>
+    <div class="foot">每日内容自动按日期更新 · 点击卡片即可跳转原文</div>
   </section>
 
 </div>
@@ -525,11 +526,11 @@ function addPet(){
 }
 
 /* ============ 健身 ============ */
-let fitDraft={name:'',acts:[]};
+let fitDraft={name:'',acts:[],min:0,cal:0};
 function newFit(){
   const name=$('#fit-name').value.trim();
   if(!name)return;
-  fitDraft={name,acts:[]};
+  fitDraft={name,acts:[],min:0,cal:0};
   $('#fit-active').style.display='block';
   $('#fit-name').disabled=true;
   renderFitDraft();
@@ -538,43 +539,51 @@ function addFitAct(){
   const act=$('#fit-act').value.trim();
   const sets=+$('#fit-sets').value||0;
   const reps=+$('#fit-reps').value||0;
-  const min=+$('#fit-min').value||0;
-  const cal=+$('#fit-cal').value||0;
+  const wt=+$('#fit-wt').value||0;
   if(!act)return;
-  fitDraft.acts.push({act,sets,reps,min,cal});
-  $('#fit-act').value='';$('#fit-sets').value='';$('#fit-reps').value='';$('#fit-min').value='';$('#fit-cal').value='';
+  fitDraft.acts.push({act,sets,reps,wt});
+  $('#fit-act').value='';$('#fit-sets').value='';$('#fit-reps').value='';$('#fit-wt').value='';
   renderFitDraft();
 }
 function renderFitDraft(){
   const el=$('#fit-act-list');
-  if(!fitDraft.acts.length){el.innerHTML='<div style="font-size:12px;color:var(--purple-300);padding:6px 0">还没有添加动作</div>';return}
-  el.innerHTML=fitDraft.acts.map((a,i)=>`<div class="mtype"><span class="tag exp" style="background:var(--purple-100);color:var(--purple-700)">${a.act}</span><span class="cat">${a.sets?`${a.sets}组`+(a.reps?` × ${a.reps}次`:'')+(a.min?` · ${a.min}分`:'')+(a.cal?` · ${a.cal}千卡`:''):(a.min?`${a.min}分钟`+(a.cal?` · ${a.cal}千卡`:'')+(a.reps?` · ${a.reps}次`:''):'')}</span><span class="rm" onclick="fitDraft.acts.splice(${i},1);renderFitDraft()">✕</span></div>`).join('');
+  if(!fitDraft.acts.length){el.innerHTML='<div style="font-size:12px;color:var(--muted);padding:6px 0">还没有添加动作</div>';return}
+  el.innerHTML=fitDraft.acts.map((a,i)=>{
+    let parts=[];
+    if(a.sets) parts.push(`${a.sets}组`);
+    if(a.reps) parts.push(`${a.reps}次`);
+    if(a.wt) parts.push(`${a.wt}kg`);
+    return `<div class="mtype" style="border:none;background:var(--purple-50);border-radius:10px">
+      <span class="tag exp" style="background:var(--purple-200);color:var(--purple-700);font-weight:600">${a.act}</span>
+      <span class="cat">${parts.join(' × ')}</span>
+      <span class="rm" onclick="fitDraft.acts.splice(${i},1);renderFitDraft()">✕</span></div>`;
+  }).join('');
 }
 function saveFit(){
   if(!fitDraft.acts.length)return;
   const today=todayKey();const all=load('fit',{});
   if(!all[today])all[today]=[];
-  const totMin=fitDraft.acts.reduce((a,b)=>a+(+b.min||0),0);
-  const totCal=fitDraft.acts.reduce((a,b)=>a+(+b.cal||0),0);
-  all[today].push({name:fitDraft.name,acts:fitDraft.acts,totMin,totCal,ts:Date.now()});
+  fitDraft.min=+$('#fit-min').value||0;
+  fitDraft.cal=+$('#fit-cal').value||0;
+  all[today].push({name:fitDraft.name,acts:fitDraft.acts,min:fitDraft.min,cal:fitDraft.cal,ts:Date.now()});
   save('fit',all);
   cancelFit();
   renderFit();
 }
 function cancelFit(){
-  fitDraft={name:'',acts:[]};
+  fitDraft={name:'',acts:[],min:0,cal:0};
   $('#fit-active').style.display='none';
   $('#fit-name').disabled=false;
   $('#fit-name').value='';
   $('#fit-act-list').innerHTML='';
-  $('#fit-act').value='';$('#fit-sets').value='';$('#fit-reps').value='';$('#fit-min').value='';$('#fit-cal').value='';
+  $('#fit-act').value='';$('#fit-sets').value='';$('#fit-reps').value='';$('#fit-wt').value='';$('#fit-min').value='';$('#fit-cal').value='';
 }
 function renderFit(){
   const today=todayKey();
-  let all=load('fit',{});// {date:[{name,acts:[{act,sets,reps,min,cal}],totMin,totCal,ts}]}
+  let all=load('fit',{});// {date:[{name,acts:[{act,sets,reps,wt}],min,cal,ts}]}
   const list=all[today]||[];
   const el=$('#fit-list');el.innerHTML='';
-  if(!list.length){el.innerHTML='<div class="empty">今天还没训练记录，动起来吧！</div>'}
+  if(!list.length){el.innerHTML='<div class="empty">今天还没训练记录，动起来吧</div>'}
   list.forEach((it,i)=>{
     const d=document.createElement('div');d.className='fitem';
     const t=new Date(it.ts);
@@ -583,24 +592,23 @@ function renderFit(){
       let parts=[];
       if(a.sets) parts.push(`${a.sets}组`);
       if(a.reps) parts.push(`${a.reps}次`);
-      if(a.min) parts.push(`${a.min}分`);
-      if(a.cal) parts.push(`${a.cal}千卡`);
-      return `<span style="display:inline-block;background:var(--purple-100);color:var(--purple-700);padding:2px 7px;border-radius:6px;margin:2px 3px;font-size:11.5px"><b>${a.act}</b> ${parts.join(' · ')}</span>`;
+      if(a.wt) parts.push(`${a.wt}kg`);
+      return `<span style="display:inline-block;background:var(--purple-100);color:var(--purple-700);padding:2px 8px;border-radius:7px;margin:2px 4px;font-size:12px"><b>${a.act}</b> ${parts.join(' × ')}</span>`;
     }).join('');
     d.innerHTML=`<div class="ft"><div class="t"></div><div class="rm">✕</div></div>
-      <div style="margin-top:6px;line-height:1.9">${actLines}</div>
+      <div style="margin-top:6px;line-height:2">${actLines}</div>
       <div class="fm"><span>⏱️ <b></b> 分钟</span><span>🔥 <b></b> 千卡</span></div>
       <div class="fd">记录于 ${hh}:${mm}</div>`;
     d.querySelector('.t').textContent=it.name;
-    d.querySelectorAll('.fm b')[0].textContent=it.totMin||0;
-    d.querySelectorAll('.fm b')[1].textContent=it.totCal||0;
+    d.querySelectorAll('.fm b')[0].textContent=it.min||0;
+    d.querySelectorAll('.fm b')[1].textContent=it.cal||0;
     d.querySelector('.rm').onclick=()=>{all[today].splice(i,1);save('fit',all);renderFit()};
     el.appendChild(d);
   });
-  const totMin=list.reduce((a,b)=>a+(+b.totMin||0),0);
-  const totCal=list.reduce((a,b)=>a+(+b.totCal||0),0);
+  const totMin=list.reduce((a,b)=>a+(+b.min||0),0);
+  const totCal=list.reduce((a,b)=>a+(+b.cal||0),0);
   $('#fit-cnt').textContent=`${list.length}次训练`;
-  $('#fit-sum').textContent=list.length?`今日合计：运动 ${totMin} 分钟 · 消耗 ${totCal} 千卡 🔥`:'';
+  $('#fit-sum').textContent=list.length?`今日合计：运动 ${totMin} 分钟 · 消耗 ${totCal} 千卡`:'';
 }
 
 /* ============ 记账 ============ */
