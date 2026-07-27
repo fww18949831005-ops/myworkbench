@@ -318,6 +318,14 @@ body{
   <section class="panel" id="p-fit">
     <div class="card">
       <h2><span class="ic">💪</span> 健身打卡</h2>
+      <div style="position:relative;margin-bottom:8px">
+        <textarea id="fit-paste" placeholder="从备忘录粘贴健身记录，自动识别…&#10;例：哑铃卧推 4×12 15kg&#10;深蹲 5组 10次 60kg&#10;引体向上 3x8" rows="3" style="width:100%;border:1.6px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13.5px;font-family:inherit;background:var(--purple-50);color:var(--text);outline:none;resize:none;line-height:1.7;transition:.18s"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn ghost sm" onclick="autoParseFit()" style="flex:1">一键识别</button>
+          <button class="btn ghost sm" onclick="$('#fit-paste').value=''" style="flex:0;background:#ffeaea;color:#d9534f">清空</button>
+        </div>
+      </div>
+      <div style="border-bottom:1.5px dashed var(--line);margin:12px 0 8px"></div>
       <div class="addrow">
         <input id="fit-name" placeholder="训练名称（如：今日胸肩）" maxlength="20">
         <button class="btn" onclick="newFit()">新建</button>
@@ -527,6 +535,69 @@ function addPet(){
 
 /* ============ 健身 ============ */
 let fitDraft={name:'',acts:[],min:0,cal:0};
+function autoParseFit(){
+  const text=$('#fit-paste').value.trim();
+  if(!text)return;
+  const lines=text.split('\n').filter(l=>l.trim());
+  const parsed=[];
+  let totalMin=0,totalCal=0;
+  lines.forEach(line=>{
+    // 尝试匹配 动作名 + 数字×数字 + 数字kg
+    // 支持格式：动作 4×12 15kg / 动作 4组 12次 15kg / 动作 4x12 15kg / 动作 5组 10次 60kg
+    // 也支持：跑步机 30min / 平板支撑 3组 60秒 / 动感单车 45分钟 200千卡
+    const l=line.trim();
+    if(!l)return;
+    // 先提取时间/卡路里（整条记录级别的）
+    let min=0,cal=0;
+    const minM=l.match(/(\d+)\s*(?:分钟|min|分)/i);
+    const calM=l.match(/(\d+)\s*(?:千卡|kcal|卡路里)/i);
+    if(minM){min=+minM[1];totalMin+=min}
+    if(calM){cal=+calM[1];totalCal+=cal}
+    // 提取动作和组数次数重量
+    // 去掉已经匹配的时间/卡路里部分
+    let rest=l.replace(/(\d+)\s*(?:分钟|min|分|千卡|kcal|卡路里)/gi,'').trim();
+    // 匹配 组数 × 次数 / 组数x次数 / 组数 次数
+    let sets=0,reps=0,wt=0,act='';
+    // 尝试匹配 动作 4×12 15kg 这种格式
+    const m1=rest.match(/^(.+?)\s+(\d+)\s*[x×X]\s*(\d+)\s*(?:(\d+(?:\.\d+)?)\s*(?:kg|公斤))?/);
+    if(m1){
+      act=m1[1].trim();
+      sets=+m1[2];
+      reps=+m1[3];
+      if(m1[4]) wt=+m1[4];
+    }else{
+      // 尝试匹配 动作 4组 12次 15kg
+      const m2=rest.match(/^(.+?)\s+(\d+)\s*组\s*(?:(\d+)\s*次)?\s*(?:(\d+(?:\.\d+)?)\s*(?:kg|公斤))?/);
+      if(m2){
+        act=m2[1].trim();
+        sets=+m2[2];
+        if(m2[3]) reps=+m2[3];
+        if(m2[4]) wt=+m2[4];
+      }else{
+        // 纯动作名，没有数字
+        act=rest.replace(/\d+/g,'').replace(/[x×X组次kg公斤秒sS]/gi,'').trim();
+      }
+    }
+    if(act){
+      parsed.push({act,sets,reps,wt});
+    }
+  });
+  if(parsed.length===0){alert('没有识别到有效的健身记录，请检查格式。\n支持格式：动作名 组数×次数 重量kg');return}
+  // 如果还没有新建训练，自动用当前时间做名称
+  const name=$('#fit-name').value.trim()||`${todayKey()} 训练`;
+  if($('#fit-name').disabled){
+    // 已经在编辑中，追加
+    fitDraft.acts.push(...parsed);
+  }else{
+    $('#fit-name').value=name;
+    fitDraft={name,acts:parsed,min:totalMin,cal:totalCal};
+    $('#fit-active').style.display='block';
+    $('#fit-name').disabled=true;
+  }
+  if(totalMin) $('#fit-min').value=totalMin;
+  if(totalCal) $('#fit-cal').value=totalCal;
+  renderFitDraft();
+}
 function newFit(){
   const name=$('#fit-name').value.trim();
   if(!name)return;
