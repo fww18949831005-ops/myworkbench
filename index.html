@@ -314,18 +314,31 @@ body{
   <section class="panel" id="p-fit">
     <div class="card">
       <h2><span class="ic">💪</span> 健身打卡</h2>
-      <div class="money-row">
-        <input id="fit-name" placeholder="运动项目" maxlength="20">
-        <input id="fit-min" type="number" placeholder="分钟" inputmode="numeric" style="flex:0 0 78px">
+      <div class="addrow">
+        <input id="fit-name" placeholder="训练名称（如：今日胸肩）" maxlength="20">
+        <button class="btn" onclick="newFit()">新建</button>
       </div>
-      <div class="money-row">
-        <input id="fit-cal" type="number" placeholder="消耗卡路里" inputmode="numeric">
-        <button class="btn" onclick="addFit()">记录</button>
+      <div id="fit-active" style="display:none">
+        <div class="money-row" style="margin-top:10px">
+          <input id="fit-act" placeholder="动作（如：哑铃卧推）" maxlength="20">
+          <input id="fit-sets" type="number" placeholder="组数" inputmode="numeric" style="flex:0 0 64px">
+          <input id="fit-reps" type="number" placeholder="次数" inputmode="numeric" style="flex:0 0 64px">
+        </div>
+        <div class="money-row">
+          <input id="fit-min" type="number" placeholder="此动作耗时(分)" inputmode="numeric" style="flex:1">
+          <input id="fit-cal" type="number" placeholder="此动作消耗(千卡)" inputmode="numeric" style="flex:1">
+          <button class="btn" onclick="addFitAct()">＋</button>
+        </div>
+        <div id="fit-act-list" style="margin-bottom:8px"></div>
+        <div class="addrow">
+          <button class="btn ghost" onclick="saveFit()" style="flex:1">✅ 保存训练</button>
+          <button class="btn ghost" onclick="cancelFit()" style="flex:1;background:#ffeaea;color:#d9534f">取消</button>
+        </div>
       </div>
-      <div class="tip">写下今天练了什么、用时多久、消耗多少。</div>
+      <div class="tip">先「新建」一次训练，然后往里添加具体动作，最后保存。</div>
     </div>
     <div class="card">
-      <h2><span class="ic">🏋️</span> 今日记录 <span class="cnt" id="fit-cnt"></span></h2>
+      <h2><span class="ic">🏋️</span> 今日训练记录 <span class="cnt" id="fit-cnt"></span></h2>
       <div id="fit-list" class="flist"></div>
       <div id="fit-sum" style="margin-top:10px;font-size:13px;color:var(--purple-700);font-weight:600"></div>
     </div>
@@ -508,40 +521,82 @@ function addPet(){
 }
 
 /* ============ 健身 ============ */
+let fitDraft={name:'',acts:[]};
+function newFit(){
+  const name=$('#fit-name').value.trim();
+  if(!name)return;
+  fitDraft={name,acts:[]};
+  $('#fit-active').style.display='block';
+  $('#fit-name').disabled=true;
+  renderFitDraft();
+}
+function addFitAct(){
+  const act=$('#fit-act').value.trim();
+  const sets=+$('#fit-sets').value||0;
+  const reps=+$('#fit-reps').value||0;
+  const min=+$('#fit-min').value||0;
+  const cal=+$('#fit-cal').value||0;
+  if(!act)return;
+  fitDraft.acts.push({act,sets,reps,min,cal});
+  $('#fit-act').value='';$('#fit-sets').value='';$('#fit-reps').value='';$('#fit-min').value='';$('#fit-cal').value='';
+  renderFitDraft();
+}
+function renderFitDraft(){
+  const el=$('#fit-act-list');
+  if(!fitDraft.acts.length){el.innerHTML='<div style="font-size:12px;color:var(--purple-300);padding:6px 0">还没有添加动作</div>';return}
+  el.innerHTML=fitDraft.acts.map((a,i)=>`<div class="mtype"><span class="tag exp" style="background:var(--purple-100);color:var(--purple-700)">${a.act}</span><span class="cat">${a.sets?`${a.sets}组`+(a.reps?` × ${a.reps}次`:'')+(a.min?` · ${a.min}分`:'')+(a.cal?` · ${a.cal}千卡`:''):(a.min?`${a.min}分钟`+(a.cal?` · ${a.cal}千卡`:'')+(a.reps?` · ${a.reps}次`:''):'')}</span><span class="rm" onclick="fitDraft.acts.splice(${i},1);renderFitDraft()">✕</span></div>`).join('');
+}
+function saveFit(){
+  if(!fitDraft.acts.length)return;
+  const today=todayKey();const all=load('fit',{});
+  if(!all[today])all[today]=[];
+  const totMin=fitDraft.acts.reduce((a,b)=>a+(+b.min||0),0);
+  const totCal=fitDraft.acts.reduce((a,b)=>a+(+b.cal||0),0);
+  all[today].push({name:fitDraft.name,acts:fitDraft.acts,totMin,totCal,ts:Date.now()});
+  save('fit',all);
+  cancelFit();
+  renderFit();
+}
+function cancelFit(){
+  fitDraft={name:'',acts:[]};
+  $('#fit-active').style.display='none';
+  $('#fit-name').disabled=false;
+  $('#fit-name').value='';
+  $('#fit-act-list').innerHTML='';
+  $('#fit-act').value='';$('#fit-sets').value='';$('#fit-reps').value='';$('#fit-min').value='';$('#fit-cal').value='';
+}
 function renderFit(){
   const today=todayKey();
-  let all=load('fit',{});// {date:[{name,min,cal,ts}]}
+  let all=load('fit',{});// {date:[{name,acts:[{act,sets,reps,min,cal}],totMin,totCal,ts}]}
   const list=all[today]||[];
   const el=$('#fit-list');el.innerHTML='';
-  if(!list.length){el.innerHTML='<div class="empty">今天还没运动记录，动起来吧！</div>'}
+  if(!list.length){el.innerHTML='<div class="empty">今天还没训练记录，动起来吧！</div>'}
   list.forEach((it,i)=>{
     const d=document.createElement('div');d.className='fitem';
     const t=new Date(it.ts);
     const hh=String(t.getHours()).padStart(2,'0'),mm=String(t.getMinutes()).padStart(2,'0');
+    const actLines=it.acts.map(a=>{
+      let parts=[];
+      if(a.sets) parts.push(`${a.sets}组`);
+      if(a.reps) parts.push(`${a.reps}次`);
+      if(a.min) parts.push(`${a.min}分`);
+      if(a.cal) parts.push(`${a.cal}千卡`);
+      return `<span style="display:inline-block;background:var(--purple-100);color:var(--purple-700);padding:2px 7px;border-radius:6px;margin:2px 3px;font-size:11.5px"><b>${a.act}</b> ${parts.join(' · ')}</span>`;
+    }).join('');
     d.innerHTML=`<div class="ft"><div class="t"></div><div class="rm">✕</div></div>
+      <div style="margin-top:6px;line-height:1.9">${actLines}</div>
       <div class="fm"><span>⏱️ <b></b> 分钟</span><span>🔥 <b></b> 千卡</span></div>
       <div class="fd">记录于 ${hh}:${mm}</div>`;
     d.querySelector('.t').textContent=it.name;
-    d.querySelectorAll('b')[0].textContent=it.min;
-    d.querySelectorAll('b')[1].textContent=it.cal;
+    d.querySelectorAll('.fm b')[0].textContent=it.totMin||0;
+    d.querySelectorAll('.fm b')[1].textContent=it.totCal||0;
     d.querySelector('.rm').onclick=()=>{all[today].splice(i,1);save('fit',all);renderFit()};
     el.appendChild(d);
   });
-  const totMin=list.reduce((a,b)=>a+(+b.min||0),0);
-  const totCal=list.reduce((a,b)=>a+(+b.cal||0),0);
-  $('#fit-cnt').textContent=`${list.length}项`;
+  const totMin=list.reduce((a,b)=>a+(+b.totMin||0),0);
+  const totCal=list.reduce((a,b)=>a+(+b.totCal||0),0);
+  $('#fit-cnt').textContent=`${list.length}次训练`;
   $('#fit-sum').textContent=list.length?`今日合计：运动 ${totMin} 分钟 · 消耗 ${totCal} 千卡 🔥`:'';
-}
-function addFit(){
-  const name=$('#fit-name').value.trim();
-  const min=+$('#fit-min').value||0;
-  const cal=+$('#fit-cal').value||0;
-  if(!name)return;
-  const today=todayKey();const all=load('fit',{});
-  if(!all[today])all[today]=[];
-  all[today].push({name,min,cal,ts:Date.now()});
-  save('fit',all);
-  $('#fit-name').value='';$('#fit-min').value='';$('#fit-cal').value='';renderFit();
 }
 
 /* ============ 记账 ============ */
